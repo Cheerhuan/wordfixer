@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1e3a8a">
+<meta name="description" content="ChatGPT、Gemini、Claude 回覆充滿 **、# 跟亂七八糟的表格？貼進來 1 秒變整齊，直接下載可編輯的 Word（.docx）檔！純本機處理、文字不外傳。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="WordFixer｜把 AI 回覆 1 秒變成漂亮的 Word 檔">
+<meta property="og:description" content="免登入、不上傳、不燒額度！自動清掉開場白與奇怪符號，表格變真框線表格，直接下載 .docx。">
+<title>WordFixer｜把 AI 回覆 1 秒變成漂亮的 Word 檔</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #ffffff; --soft: #eef2f6; --ink: #1f2937; --muted: #64748b;
+    --line: rgba(15,23,42,.09); --primary: #1e3a8a; --accent: #2563eb; --ok: #059669;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Noto Sans TC", "PingFang TC", sans-serif;
+    background: var(--bg); color: var(--ink); line-height: 1.55; padding-bottom: 84px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .shell { max-width: 1240px; margin: 0 auto; padding: 20px 16px; }
+
+  /* Header */
+  header {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    padding-bottom: 16px; border-bottom: 1px solid var(--line); margin-bottom: 20px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 850; font-size: 19px; letter-spacing: -0.02em; }
+  .logo {
+    width: 36px; height: 36px; border-radius: 11px;
+    background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #fff;
+    display: grid; place-items: center; font-weight: 900; font-size: 16px;
+    box-shadow: 0 6px 14px rgba(30,58,138,.22);
+  }
+  .privacy-pill {
+    font-size: 12.5px; font-weight: 700; color: #065f46; background: #ecfdf5;
+    border: 1px solid #a7f3d0; padding: 5px 12px; border-radius: 999px;
+  }
+
+  /* Hero */
+  .hero { margin-bottom: 18px; }
+  .hero h1 { font-size: clamp(24px, 4.2vw, 38px); font-weight: 850; letter-spacing: -0.03em; line-height: 1.18; margin-bottom: 8px; }
+  .hero p { color: var(--muted); font-size: 15px; max-width: 700px; }
+
+  /* Theme + Controls Bar */
+  .toolbar {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 10px 12px; margin-bottom: 16px;
+  }
+  .theme-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .theme-label { font-size: 12.5px; font-weight: 700; color: var(--muted); margin-right: 4px; }
+  .theme-btn {
+    border: 1px solid var(--line); background: var(--soft); color: var(--ink);
+    padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+    transition: all .15s;
+  }
+  .theme-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .checks { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .chk {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: #334155;
+    font-weight: 600; cursor: pointer; user-select: none;
+  }
+
+  /* Mobile view toggle */
+  .mob-tabs { display: none; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--soft); padding: 4px; border-radius: 12px; margin-bottom: 12px; }
+  .mob-tab { border: none; background: transparent; padding: 9px; border-radius: 9px; font-size: 14px; font-weight: 750; color: var(--muted); cursor: pointer; }
+  .mob-tab.active { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+
+  /* Split Workspace */
+  .workspace { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+  @media (max-width: 900px) {
+    .mob-tabs { display: grid; }
+    .workspace { grid-template-columns: 1fr; }
+    .pane.mob-hidden { display: none; }
+  }
+
+  .pane {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 16px; box-shadow: 0 4px 18px rgba(15,23,42,.04);
+  }
+  .pane-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .pane-title { font-size: 14.5px; font-weight: 800; }
+  .mini-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .mini-btn {
+    border: 1px solid var(--line); background: var(--soft); color: var(--ink);
+    padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .mini-btn:hover { background: #e2e8f0; }
+
+  #rawInput {
+    width: 100%; min-height: 460px; border: 1.5px solid rgba(15,23,42,.12); border-radius: 12px;
+    padding: 14px; font-size: 14px; line-height: 1.65; color: var(--ink); background: #fafbfc;
+    font-family: ui-monospace, SFMono-Regular, Menlo, "Noto Sans TC", monospace; resize: vertical;
+  }
+  #rawInput:focus { outline: none; border-color: var(--accent); background: #fff; }
+  @media (max-width: 600px) { #rawInput { font-size: 16px; min-height: 320px; } }
+
+  .sample-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .sample-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+
+  /* A4 Paper Preview */
+  .paper-shell {
+    background: #e9edf2; border-radius: 12px; padding: 16px; min-height: 460px; max-height: 620px;
+    overflow-y: auto; border: 1px solid rgba(15,23,42,.08);
+  }
+  .a4-paper {
+    background: #fff; padding: 28px 26px; border-radius: 6px;
+    box-shadow: 0 8px 24px rgba(15,23,42,.10); font-size: 14.5px; color: #1f2937;
+    overflow-x: auto;
+  }
+  @media (max-width: 600px) { .paper-shell { padding: 10px; } .a4-paper { padding: 18px 16px; } }
+
+  /* Action Bar */
+  .action-bar {
+    display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px; margin-top: 12px;
+  }
+  @media (max-width: 560px) { .action-bar { grid-template-columns: 1fr; } }
+  .btn-primary {
+    border: none; border-radius: 12px; padding: 13px 16px; font-size: 14.5px; font-weight: 800;
+    background: var(--primary); color: #fff; cursor: pointer;
+    box-shadow: 0 6px 16px rgba(30,58,138,.22); transition: opacity .15s;
+  }
+  .btn-primary:hover { opacity: .92; }
+  .btn-secondary {
+    border: 1.5px solid var(--line); border-radius: 12px; padding: 13px 14px; font-size: 14px;
+    font-weight: 750; background: #fff; color: var(--ink); cursor: pointer;
+  }
+  .btn-secondary:hover { background: var(--soft); }
+  .toast { margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--ok); text-align: center; min-height: 20px; }
+
+  .stats-line { font-size: 12px; color: var(--muted); }
+  footer { text-align: center; margin-top: 26px; font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand"><div class="logo">W</div><span>WordFixer</span></div>
+    <span class="privacy-pill">🔒 純本機處理 · 文字不外傳</span>
+  </header>
+
+  <section class="hero">
+    <h1>把 AI 回覆，1 秒變成漂亮的 Word 檔</h1>
+    <p>從 ChatGPT / Gemini / Claude 複製出來的文字總是充滿 <code>**</code>、<code>#</code> 跟歪掉的表格？貼在左邊，右邊立刻變成整齊文件，直接下載可編輯的 <b>.docx</b>（Word／Google 文件都能開）。</p>
+  </section>
+
+  <div class="toolbar">
+    <div class="theme-group">
+      <span class="theme-label">文件風格：</span>
+      <button type="button" class="theme-btn active" data-theme="business" onclick="setTheme('business')">💼 商務簡約</button>
+      <button type="button" class="theme-btn" data-theme="formal" onclick="setTheme('formal')">🏛️ 正式報告（標楷體）</button>
+      <button type="button" class="theme-btn" data-theme="editorial" onclick="setTheme('editorial')">☕ 暖色質感</button>
+      <button type="button" class="theme-btn" data-theme="minimal" onclick="setTheme('minimal')">⚡ 極簡黑白</button>
+    </div>
+    <div class="checks">
+      <label class="chk"><input type="checkbox" id="optChatter" checked onchange="render()"> 自動拿掉 AI 開場白與客套話</label>
+      <label class="chk"><input type="checkbox" id="optTables" checked onchange="render()"> 表格轉成 Word 框線表格</label>
+    </div>
+  </div>
+
+  <div class="mob-tabs">
+    <button type="button" class="mob-tab active" id="tabBtnEdit" onclick="setMobTab('edit')">1. 貼上 AI 文字</button>
+    <button type="button" class="mob-tab" id="tabBtnPreview" onclick="setMobTab('preview')">2. 預覽 & 下載 Word</button>
+  </div>
+
+  <main class="workspace">
+    <!-- Left: Raw AI Text -->
+    <section class="pane" id="paneEdit">
+      <div class="pane-head">
+        <span class="pane-title">1. 把 AI 的回答整段貼在這裡</span>
+        <div class="mini-actions">
+          <button type="button" class="mini-btn" onclick="pasteClipboard()">📋 貼上剪貼簿</button>
+          <button type="button" class="mini-btn" onclick="clearInput()">🗑️ 清空</button>
+        </div>
+      </div>
+      <textarea id="rawInput" placeholder="直接 Ctrl+V / 貼上 ChatGPT、Gemini 或 Claude 的回答…" oninput="render()"></textarea>
+      <div class="sample-row">
+        <span class="sample-label">沒有文字？先點範例玩玩看：</span>
+        <button type="button" class="mini-btn" onclick="loadSample('meeting')">📊 會議紀錄</button>
+        <button type="button" class="mini-btn" onclick="loadSample('proposal')">📝 工作企劃</button>
+        <button type="button" class="mini-btn" onclick="loadSample('study')">🎓 重點筆記</button>
+      </div>
+    </section>
+
+    <!-- Right: Clean A4 Preview & Download -->
+    <section class="pane mob-hidden" id="panePreview">
+      <div class="pane-head">
+        <span class="pane-title">2. 整理後的 Word 預覽</span>
+        <span class="stats-line" id="statsLine"></span>
+      </div>
+      <div class="paper-shell">
+        <div class="a4-paper" id="previewPaper"></div>
+      </div>
+      <div class="action-bar">
+        <button type="button" class="btn-primary" id="downloadBtn" onclick="downloadDocx()">⬇️ 下載整理好的 Word 檔（.docx）</button>
+        <button type="button" class="btn-secondary" id="copyBtn" onclick="copyRichHtml()">📋 複製乾淨排版貼到 Word</button>
+      </div>
+      <div class="toast" id="toastMsg"></div>
+    </section>
+  </main>
+
+  <footer>WordFixer v1.0 · 免登入、免安裝、完全在你的瀏覽器本機完成轉換，不會上傳任何文件內容。</footer>
+</div>
+
+<script src="wordfixer-engine.js"></script>
+<script>
+"use strict";
+
+let currentTheme = "business";
+let lastBlocks = [];
+let lastHtml = "";
+
+function setTheme(id) {
+  currentTheme = id;
+  document.querySelectorAll(".theme-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.theme === id);
+  });
+  render();
+}
+
+function setMobTab(which) {
+  const editPane = document.getElementById("paneEdit");
+  const prevPane = document.getElementById("panePreview");
+  const isEdit = which === "edit";
+  editPane.classList.toggle("mob-hidden", !isEdit);
+  prevPane.classList.toggle("mob-hidden", isEdit);
+  document.getElementById("tabBtnEdit").classList.toggle("active", isEdit);
+  document.getElementById("tabBtnPreview").classList.toggle("active", !isEdit);
+}
+
+function getOpts() {
+  return {
+    removeChatter: document.getElementById("optChatter").checked,
+    convertTables: document.getElementById("optTables").checked,
+  };
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toastMsg");
+  el.textContent = msg;
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => { el.textContent = ""; }, 2600);
+}
+
+function render() {
+  const raw = document.getElementById("rawInput").value;
+  const opts = getOpts();
+  const T = WordFixer.THEMES[currentTheme] || WordFixer.THEMES.business;
+  lastBlocks = WordFixer.parseBlocks(raw, opts);
+  lastHtml = WordFixer.renderPreviewHtml(lastBlocks, currentTheme);
+
+  const paper = document.getElementById("previewPaper");
+  paper.style.background = T.previewBg;
+  paper.style.fontFamily = T.previewFont;
+  paper.innerHTML = lastHtml;
+
+  const tables = lastBlocks.filter(b => b.type === "table").length;
+  const headings = lastBlocks.filter(b => b.type === "heading").length;
+  const stats = document.getElementById("statsLine");
+  stats.textContent = lastBlocks.length
+    ? `偵測到 ${headings} 個標題 · ${tables} 張表格 · 檔名：${WordFixer.suggestFilename(lastBlocks)}`
+    : "等待貼上文字";
+}
+
+function loadSample(key) {
+  const s = WordFixer.SAMPLES[key];
+  if (!s) return;
+  document.getElementById("rawInput").value = s;
+  render();
+  if (window.innerWidth <= 900) setMobTab("preview");
+  showToast("✨ 已載入範例，可以直接點下方下載 Word 看看！");
+}
+
+function clearInput() {
+  document.getElementById("rawInput").value = "";
+  render();
+}
+
+async function pasteClipboard() {
+  try {
+    const t = await navigator.clipboard.readText();
+    if (!t) { showToast("剪貼簿目前是空的喔"); return; }
+    document.getElementById("rawInput").value = t;
+    render();
+    if (window.innerWidth <= 900) setMobTab("preview");
+    showToast("✅ 已貼上並整理好排版！");
+  } catch {
+    showToast("請直接在左邊框內按「貼上」即可");
+    document.getElementById("rawInput").focus();
+  }
+}
+
+function downloadDocx() {
+  const raw = document.getElementById("rawInput").value;
+  if (!lastBlocks.length) { showToast("請先貼上一些文字喔！"); return; }
+  const bytes = WordFixer.buildDocxBytes(raw, currentTheme, getOpts());
+  const blob = new Blob([bytes], {
+    type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  });
+  const filename = WordFixer.suggestFilename(lastBlocks);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  showToast(`✅ 已下載「${filename}」，可直接用 Word / Google 文件打開！`);
+}
+
+async function copyRichHtml() {
+  if (!lastBlocks.length) { showToast("請先貼上一些文字喔！"); return; }
+  const T = WordFixer.THEMES[currentTheme] || WordFixer.THEMES.business;
+  const wrapped = `<div style="font-family:${T.previewFont};font-size:11pt;color:#${T.ink};">${lastHtml}</div>`;
+  try {
+    if (navigator.clipboard && window.ClipboardItem) {
+      const plain = document.getElementById("previewPaper").innerText;
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          "text/html": new Blob([wrapped], { type: "text/html" }),
+          "text/plain": new Blob([plain], { type: "text/plain" }),
+        }),
+      ]);
+      showToast("✅ 已複製乾淨排版！現在直接貼進 Word 或 Google 文件即可");
+      return;
+    }
+  } catch {}
+  // Fallback selection copy
+  const el = document.getElementById("previewPaper");
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  const sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+  document.execCommand("copy");
+  sel.removeAllRanges();
+  showToast("✅ 已複製！可以直接貼進 Word / Google 文件");
+}
+
+// Preload meeting sample so first open immediately demonstrates the magic
+document.getElementById("rawInput").value = WordFixer.SAMPLES.meeting;
+render();
+</script>
+</body>
+</html>
