@@ -67,6 +67,17 @@
     padding: 6px 13px; border-radius: 999px;
   }
   .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dot-ok); box-shadow: 0 0 0 3px rgba(48, 209, 88, 0.18); }
+  .header-pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .stat-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 600; color: var(--ink);
+    background: var(--glass); backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    border: 0.5px solid var(--hairline-strong);
+    padding: 6px 12px; border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-pill.hidden { display: none; }
 
   /* Calm Editorial Hero */
   .hero { margin-bottom: 24px; max-width: 720px; }
@@ -238,7 +249,10 @@
       <span class="brand-name">WordFixer</span>
       <span class="brand-sub">Studio</span>
     </div>
-    <span class="privacy-pill"><span class="status-dot"></span>本機處理・文字不外傳</span>
+    <div class="header-pills">
+      <span class="stat-pill hidden" id="liveStatsPill"></span>
+      <span class="privacy-pill"><span class="status-dot"></span>本機處理・文字不外傳</span>
+    </div>
   </header>
 
   <section class="hero">
@@ -425,6 +439,8 @@ function downloadDocx() {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  sendPulse("download");
+  sendPulse("theme_" + currentTheme);
   showToast(`已下載「${filename}」`);
 }
 
@@ -441,6 +457,7 @@ async function copyRichHtml() {
           "text/plain": new Blob([plain], { type: "text/plain" }),
         }),
       ]);
+      sendPulse("copy");
       showToast("已複製乾淨排版，可直接貼進 Word 或 Google 文件。");
       return;
     }
@@ -453,11 +470,42 @@ async function copyRichHtml() {
   sel.addRange(range);
   document.execCommand("copy");
   sel.removeAllRanges();
+  sendPulse("copy");
   showToast("已複製，可直接貼進 Word 或 Google 文件。");
+}
+
+// Anonymous aggregate usage counter (zero document content sent)
+const PULSE_BASE = "https://edgeform.cheerhuan.workers.dev";
+function paintStats(data) {
+  if (!data || !data.ok) return;
+  const pill = document.getElementById("liveStatsPill");
+  if (!pill) return;
+  const total = data.total_conversions || 0;
+  const visits = data.visits || 0;
+  pill.textContent = `已整理 ${total} 份 · ${visits} 人次造訪`;
+  pill.classList.remove("hidden");
+}
+function sendPulse(event) {
+  fetch(`${PULSE_BASE}/api/pulse/wordfixer`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ event }),
+  }).then(r => r.json()).then(paintStats).catch(() => {});
+}
+function initStats() {
+  try {
+    if (!sessionStorage.getItem("wf_visited")) {
+      sessionStorage.setItem("wf_visited", "1");
+      sendPulse("visit");
+      return;
+    }
+  } catch {}
+  fetch(`${PULSE_BASE}/api/stats/wordfixer`).then(r => r.json()).then(paintStats).catch(() => {});
 }
 
 document.getElementById("rawInput").value = WordFixer.SAMPLES.meeting;
 render();
+initStats();
 </script>
 </body>
 </html>
